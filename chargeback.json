@@ -1,0 +1,554 @@
+{
+ "id": "ChargebackPack17",
+ "active": true,
+ "connections": {
+  "Daily Schedule (08:00 demo)": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Validate Batch",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Dispute Webhook": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Validate Batch",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Validate Batch": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Normalise Disputes",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Normalise Disputes": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Check Evidence",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Check Evidence": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Route by Verdict",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Ready Cases": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "AI Rebuttal Draft",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "AI Rebuttal Draft": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Parse Rebuttal Draft",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Parse Rebuttal Draft": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Merge Results",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Merge Results": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Rank & Summarise",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Rank & Summarise": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Build Evidence Report",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Build Evidence Report": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Respond — Evidence Report",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Respond — Evidence Report": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Log Run Summary",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Route by Verdict": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Ready Cases",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 1,
+      "node": "Merge Results",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 2,
+      "node": "Merge Results",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 3,
+      "node": "Merge Results",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 3,
+      "node": "Merge Results",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Groq Chat Model": {
+   "ai_languageModel": [
+    [
+     {
+      "index": 0,
+      "node": "AI Rebuttal Draft",
+      "type": "ai_languageModel"
+     }
+    ]
+   ]
+  }
+ },
+ "name": "AI Chargeback Evidence Pack Builder",
+ "nodes": [
+  {
+   "id": "b67a2189-eda2-4306-8a2b-749070f003f3",
+   "name": "README Note",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "color": 4,
+    "content": "## AI Chargeback Evidence Pack Builder (demo batch - schedule runs labelled demo)\nThe tracking said delivered. The bank still took the $184 back - because nobody sent the proof before the deadline. Dispute-opened Webhook POST /chargeback (processor notice forwarded: {batch_label, disputes:[{dispute_id, reason, amount, fee, due_in_days, order_amount, evidence:{...flags actually on file}}]}) + daily Schedule (08:00, demo batch until a real dispute feed is connected). Fee and due-in-days are taken as shown by the processor - the evidence deadline varies by payment method/network (Stripe due_by) and is never assumed. Deterministic Code decides every verdict/number: required-evidence set per reason (not-received: tracking + address match + comms; fraudulent: AVS + CVV + address match + prior undisputed orders; subscription: terms + renewal notice + usage), completeness %, READY / GAPS (missing list named, do not submit yet) / ACCEPT_DONT_FIGHT (valid on the records, e.g. confirmed duplicate, no refund - fighting wastes the fee) / UNKNOWN (deciding record missing, e.g. refund proof - staff review, never guessed). Urgency <=2d URGENT, <=7d SOON. Exposure = amount + fee, per verdict. AI (Groq) drafts the rebuttal ONLY for READY, only from the verified evidence list - never invents evidence. Nothing auto-submitted; a human submits; the bank decides - the pack never claims to win.",
+    "height": 400,
+    "width": 680
+   }
+  },
+  {
+   "id": "fddad082-eb20-4e4a-a5d7-4c623957b183",
+   "name": "Daily Schedule (08:00 demo)",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    460
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 8 * * *"
+      }
+     ]
+    }
+   },
+   "notes": "Daily chargeback pack check 08:00. Runs the labelled demo batch until a real dispute feed is connected; live disputes arrive on the webhook."
+  },
+  {
+   "id": "c1725f00-9909-4db3-8a31-88a33c50d2c0",
+   "name": "Dispute Webhook",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    680
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "options": {},
+    "path": "chargeback",
+    "responseMode": "responseNode"
+   },
+   "notes": "POST disputes here (JSON): {batch_label: 'Today disputes', disputes: [{dispute_id: 'A', reason: 'product_not_received', amount: 184, fee: 15, due_in_days: 6, order_amount: 184, evidence: {tracking_delivered: true, delivery_address_match: true, customer_comms: true}}, ...]}. Fee and due_in_days as shown by the processor - deadline never assumed. Evidence flags = actually on file; null = record missing.",
+   "webhookId": "c7a1f2d9-4b6e-4a8c-9d3f-2e5b8a1c6f47"
+  },
+  {
+   "id": "052c3f0f-b0c2-4843-bad5-fc35772b92ae",
+   "name": "Validate Batch",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    280,
+    560
+   ],
+   "parameters": {
+    "jsCode": "const body = $json.body || $json;\n// Schedule Trigger runs carry no batch: fall back to the labelled demo\n// batch so the daily run is runnable as-is. In live use the dispute-opened\n// webhook forwards the processor notice instead. due_in_days and fee are\n// taken as shown by the processor - never assumed (Stripe: the evidence\n// deadline is the Dashboard / evidence_details.due_by date and varies).\nconst DEMO_DISPUTES = [\n  {dispute_id: 'A', reason: 'product_not_received', amount: 184, fee: 15, due_in_days: 6, order_amount: 184, evidence: {tracking_delivered: true, delivery_address_match: true, customer_comms: true}},\n  {dispute_id: 'B', reason: 'fraudulent', amount: 96, fee: 15, due_in_days: 2, order_amount: 96, evidence: {avs_match: true, cvv_match: true, delivery_address_match: false, prior_undisputed_orders: 0}},\n  {dispute_id: 'C', reason: 'duplicate', amount: 59, fee: 15, due_in_days: 9, order_amount: 59, evidence: {duplicate_charge_confirmed: true, refund_issued: false, refund_proof: false}},\n  {dispute_id: 'D', reason: 'subscription_canceled', amount: 29, fee: 15, due_in_days: 12, order_amount: 29, evidence: {terms_accepted: true, renewal_notice_sent: true, usage_after_renewal: true}},\n  {dispute_id: 'E', reason: 'credit_not_processed', amount: 142, fee: 15, due_in_days: 4, order_amount: 142, evidence: {refund_proof: null, customer_comms: true}}\n];\nconst batch_label = (body.batch_label || 'Demo dispute batch').toString().trim();\nconst source = Array.isArray(body.disputes) ? 'webhook' : 'schedule-demo';\nconst disputes = Array.isArray(body.disputes) ? body.disputes : DEMO_DISPUTES;\nif (!disputes.length) throw new Error('Invalid batch: disputes must be a non-empty array');\ndisputes.forEach(function(d, i) {\n  if (!d || !d.dispute_id || !d.reason) throw new Error('Invalid batch: dispute #' + (i + 1) + ' needs dispute_id and reason');\n});\nreturn [{json: {batch_label, source, disputes}}];\n"
+   }
+  },
+  {
+   "id": "8303d00e-a086-44ff-9440-64fb21c029aa",
+   "name": "Normalise Disputes",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    520,
+    560
+   ],
+   "parameters": {
+    "jsCode": "const d = $json;\nfunction num(v) { return (typeof v === 'number' && isFinite(v)) ? v : null; }\nfunction flag(v) { return v === true ? true : (v === false ? false : null); }\nconst REASONS = ['product_not_received', 'fraudulent', 'duplicate', 'subscription_canceled', 'credit_not_processed'];\nconst disputes = d.disputes.map(function(x) {\n  const e = x.evidence || {};\n  return {\n    dispute_id: x.dispute_id.toString().trim(),\n    reason: REASONS.indexOf(x.reason) !== -1 ? x.reason : 'unknown_reason',\n    amount: num(x.amount),\n    fee: num(x.fee),\n    due_in_days: num(x.due_in_days),\n    order_amount: num(x.order_amount),\n    evidence: {\n      tracking_delivered: flag(e.tracking_delivered),\n      delivery_address_match: flag(e.delivery_address_match),\n      avs_match: flag(e.avs_match),\n      cvv_match: flag(e.cvv_match),\n      customer_comms: flag(e.customer_comms),\n      terms_accepted: flag(e.terms_accepted),\n      renewal_notice_sent: flag(e.renewal_notice_sent),\n      usage_after_renewal: flag(e.usage_after_renewal),\n      refund_proof: flag(e.refund_proof),\n      refund_issued: flag(e.refund_issued),\n      duplicate_charge_confirmed: flag(e.duplicate_charge_confirmed),\n      prior_undisputed_orders: num(e.prior_undisputed_orders)\n    }\n  };\n});\nreturn [{json: Object.assign({}, d, {disputes})}];\n"
+   }
+  },
+  {
+   "id": "627620c7-5bb4-4658-b0de-a4b565e46dd4",
+   "name": "Check Evidence",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    760,
+    560
+   ],
+   "parameters": {
+    "jsCode": "const d = $json;\nfunction r2(n) { return Math.round(n * 100) / 100; }\nfunction money(v) { return '$' + v.toLocaleString('en-US'); }\n// Deterministic evidence checks - AI never touches these verdicts or\n// numbers and never invents evidence. Required-evidence set per reason:\n// product_not_received: tracking delivered + delivery-address match +\n// customer comms. fraudulent: AVS match + CVV match + delivery-address\n// match + prior undisputed orders (>0). subscription_canceled: terms\n// accepted + renewal notice sent + usage after renewal.\n// Deciding-record reasons: duplicate - confirmed duplicate with no\n// refund issued = ACCEPT_DONT_FIGHT (valid on the records, fighting\n// wastes the fee); confirmed but refund proof on file = READY; deciding\n// record missing = UNKNOWN. credit_not_processed - refund proof on file\n// = READY; refund explicitly never issued = ACCEPT_DONT_FIGHT; refund\n// proof record missing = UNKNOWN, staff review, never guessed.\n// READY = all required present; GAPS = required missing, exact list\n// named, do not submit yet. Urgency from the processor due date as\n// supplied: <=2 days URGENT, <=7 SOON, else OK; missing due date =\n// urgency UNKNOWN (deadline never assumed). Exposure = amount + fee.\n// One item per dispute.\nconst REQUIRED = {\n  product_not_received: ['tracking_delivered', 'delivery_address_match', 'customer_comms'],\n  fraudulent: ['avs_match', 'cvv_match', 'delivery_address_match', 'prior_undisputed_orders'],\n  subscription_canceled: ['terms_accepted', 'renewal_notice_sent', 'usage_after_renewal']\n};\nfunction present(e, key) {\n  if (key === 'prior_undisputed_orders') return e.prior_undisputed_orders !== null && e.prior_undisputed_orders > 0;\n  return e[key] === true;\n}\nreturn d.disputes.map(function(x) {\n  const e = x.evidence;\n  const urgency = x.due_in_days === null ? 'UNKNOWN'\n    : (x.due_in_days <= 2 ? 'URGENT' : (x.due_in_days <= 7 ? 'SOON' : 'OK'));\n  const exposure = (x.amount !== null && x.fee !== null) ? r2(x.amount + x.fee) : null;\n  const base = Object.assign({}, x, {\n    urgency: urgency, exposure: exposure,\n    required_evidence: [], present_evidence: [], missing_evidence: [],\n    completeness_pct: null, note: null, rebuttal_draft: null\n  });\n  if (x.amount === null || x.fee === null || x.reason === 'unknown_reason') {\n    return {json: Object.assign({}, base, {\n      verdict: 'UNKNOWN',\n      note: 'Disputed amount, processor fee or a recognised reason is missing - refused to judge. Staff review the processor notice.'\n    })};\n  }\n  if (x.reason === 'duplicate') {\n    if (e.duplicate_charge_confirmed === null) {\n      return {json: Object.assign({}, base, {\n        verdict: 'UNKNOWN', required_evidence: ['duplicate_charge_confirmed'],\n        missing_evidence: ['duplicate_charge_confirmed'],\n        note: 'Whether the duplicate charge is real has not been checked on the records - staff review before deciding. Never guessed.'\n      })};\n    }\n    if (e.duplicate_charge_confirmed === true && e.refund_proof !== true) {\n      return {json: Object.assign({}, base, {\n        verdict: 'ACCEPT_DONT_FIGHT', required_evidence: ['refund_proof'],\n        present_evidence: ['duplicate_charge_confirmed'], missing_evidence: ['refund_proof'],\n        completeness_pct: 0,\n        note: 'Duplicate charge confirmed on the records and no refund issued - the dispute is valid. Accept it; fighting wastes the ' + money(x.fee) + ' fee on top of the ' + money(x.amount) + '.'\n      })};\n    }\n    if (e.duplicate_charge_confirmed === true && e.refund_proof === true) {\n      return {json: Object.assign({}, base, {\n        verdict: 'READY', required_evidence: ['refund_proof'],\n        present_evidence: ['duplicate_charge_confirmed', 'refund_proof'], missing_evidence: [],\n        completeness_pct: 100,\n        note: 'Duplicate was real but refund proof is on file - evidence pack ready for a human to submit.'\n      })};\n    }\n    return {json: Object.assign({}, base, {\n      verdict: 'READY', required_evidence: ['duplicate_charge_confirmed'],\n      present_evidence: ['duplicate_charge_confirmed'], missing_evidence: [],\n      completeness_pct: 100,\n      note: 'Records checked: no duplicate charge found - evidence pack ready for a human to submit.'\n    })};\n  }\n  if (x.reason === 'credit_not_processed') {\n    if (e.refund_proof === true) {\n      return {json: Object.assign({}, base, {\n        verdict: 'READY', required_evidence: ['refund_proof'],\n        present_evidence: ['refund_proof'], missing_evidence: [],\n        completeness_pct: 100,\n        note: 'Refund proof is on file - evidence pack ready for a human to submit.'\n      })};\n    }\n    if (e.refund_issued === false) {\n      return {json: Object.assign({}, base, {\n        verdict: 'ACCEPT_DONT_FIGHT', required_evidence: ['refund_proof'],\n        present_evidence: [], missing_evidence: ['refund_proof'],\n        completeness_pct: 0,\n        note: 'Records show the refund was never issued - the dispute is valid. Accept it and issue the refund; fighting wastes the ' + money(x.fee) + ' fee.'\n      })};\n    }\n    return {json: Object.assign({}, base, {\n      verdict: 'UNKNOWN', required_evidence: ['refund_proof'],\n      present_evidence: [], missing_evidence: ['refund_proof'],\n      note: 'Refund proof record is missing - cannot tell whether the credit was processed. Staff review, never guessed.'\n    })};\n  }\n  const required = REQUIRED[x.reason];\n  const have = required.filter(function(k) { return present(e, k); });\n  const missing = required.filter(function(k) { return !present(e, k); });\n  const pct = Math.round(have.length / required.length * 100);\n  if (!missing.length) {\n    return {json: Object.assign({}, base, {\n      verdict: 'READY', required_evidence: required, present_evidence: have,\n      missing_evidence: [], completeness_pct: 100,\n      note: 'All ' + required.length + ' required evidence items on file (' + have.join(', ') + ') - pack ready for a human to submit before the deadline.'\n    })};\n  }\n  return {json: Object.assign({}, base, {\n    verdict: 'GAPS', required_evidence: required, present_evidence: have,\n    missing_evidence: missing, completeness_pct: pct,\n    note: 'Only ' + have.length + '/' + required.length + ' required evidence items on file (' + pct + '%). Missing: ' + missing.join(', ') + '. Do not submit yet - gather the missing proof first.'\n  })};\n});\n"
+   }
+  },
+  {
+   "id": "2099523d-460a-4925-851a-60c6b4b74c22",
+   "name": "Route by Verdict",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    1000,
+    560
+   ],
+   "parameters": {
+    "mode": "rules",
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "5278e027-2176-48ac-b1fe-b58bccb9d157",
+          "leftValue": "={{ $json.verdict }}",
+          "rightValue": "READY",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "READY"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "af28e2b3-275d-449c-83f7-ef0783249331",
+          "leftValue": "={{ $json.verdict }}",
+          "rightValue": "GAPS",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "GAPS"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "f0e1bdf8-aee8-4aab-97c7-f1c4145e5166",
+          "leftValue": "={{ $json.verdict }}",
+          "rightValue": "ACCEPT_DONT_FIGHT",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "ACCEPT_DONT_FIGHT"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "7ad6a53f-57b5-4d22-bd30-49d4a6d5c574",
+          "leftValue": "={{ $json.verdict }}",
+          "rightValue": "UNKNOWN",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "UNKNOWN"
+      }
+     ]
+    },
+    "options": {
+     "fallbackOutput": "extra",
+     "renameFallbackOutput": true,
+     "fallbackOutputKey": "UNKNOWN"
+    }
+   }
+  },
+  {
+   "id": "1f01c4c8-faeb-4be5-94fb-59856a544063",
+   "name": "Ready Cases",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3,
+   "position": [
+    1240,
+    300
+   ],
+   "parameters": {
+    "mode": "append",
+    "numberInputs": 1,
+    "options": {}
+   }
+  },
+  {
+   "id": "dad9015b-7d67-46ab-b180-e5381c3c012c",
+   "name": "AI Rebuttal Draft",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    1480,
+    300
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ '<context>You draft a short chargeback rebuttal letter for one READY dispute. Deterministic code decided the verdict from the evidence actually on file - you did NOT decide it. Use ONLY the verified evidence list given; never invent a fact, tracking number, date, name or amount that is not in the input. The bank decides the outcome - never claim the dispute will be won.</context>' + '<task>Return ONLY one JSON object, no markdown, no fences, no commentary, with flat keys: dispute_id, rebuttal_draft.</task>' + '<input>Dispute id: ' + $json.dispute_id + ' | Reason: ' + $json.reason + ' | Disputed amount: $' + $json.amount + ' | Order amount: $' + $json.order_amount + ' | Verified evidence on file: ' + $json.present_evidence.join(', ') + ' | Completeness: ' + $json.completeness_pct + '% | Note: ' + $json.note + '</input>' + '<rules>dispute_id must be exactly the dispute id given. rebuttal_draft: under 90 words, polite and factual, addressed to the dispute reviewer. State the reason, list only the verified evidence items given (in plain words), and ask for the chargeback to be reversed on that evidence. Never add a tracking number, date, carrier, name or any fact not in the input. Never promise or claim a win. End with exactly: Draft for human review - a person submits this evidence pack; nothing is submitted automatically and the bank decides the outcome.</rules>' }}",
+    "options": {
+     "systemMessage": "You draft one short rebuttal letter per READY dispute, only from the verified evidence list given. Never invent evidence. Return ONLY the JSON object - no markdown, no fences, no extra commentary."
+    }
+   }
+  },
+  {
+   "id": "88b6c16d-0fdb-4acd-9bc7-17e75a12b967",
+   "name": "Parse Rebuttal Draft",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1720,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// AI Agent output {output: '<json>'} per READY dispute - recover the\n// rebuttal draft and re-attach it to the checked dispute (matched by\n// dispute_id, falling back to the ready-item order). Verdict, evidence\n// list and every number always come from Check Evidence, never the AI.\n// The draft is for a human to review and submit - nothing auto-submits.\nconst checked = $('Check Evidence').all().map(function(i) { return i.json; });\nlet ready = [];\ntry { ready = $('Ready Cases').all().map(function(i) { return i.json; }); } catch (e) { ready = []; }\nfunction textOf(raw) {\n  if (typeof raw === 'string') return raw.trim();\n  if (raw && typeof raw === 'object') return (raw.output || raw.text || raw.message || '').toString().trim();\n  return '';\n}\nlet raw = textOf($json.output);\nraw = raw.replace(/```json/gi, '').replace(/```/g, '').trim();\nlet parsed = null;\ntry { parsed = JSON.parse(raw); } catch (e) {\n  const m = raw.match(/\\{[\\s\\S]*\\}/);\n  if (m) { try { parsed = JSON.parse(m[0]); } catch (e2) { parsed = null; } }\n}\nconst id = parsed && parsed.dispute_id ? parsed.dispute_id.toString().trim() : null;\nlet base = id ? checked.find(function(t) { return t.dispute_id === id; }) : null;\nif (!base && typeof $itemIndex === 'number' && ready[$itemIndex]) {\n  const fid = ready[$itemIndex].dispute_id;\n  base = checked.find(function(t) { return t.dispute_id === fid; }) || ready[$itemIndex];\n}\nif (!base) throw new Error('Rebuttal parse failed: AI output did not name a checked dispute: ' + raw.slice(0, 200));\nlet draft = parsed && parsed.rebuttal_draft ? parsed.rebuttal_draft.toString().trim() : '';\nconst fallback = 'Dispute ' + base.dispute_id + ' (' + base.reason + ', $' + base.amount + '): the following verified evidence is on file - '\n  + base.present_evidence.join(', ') + '. ' + (base.note || '')\n  + ' Draft for human review - a person submits the evidence pack; nothing is submitted automatically and the bank decides the outcome.';\nreturn {json: Object.assign({}, base, {rebuttal_draft: draft || fallback})};\n",
+    "mode": "runOnceForEachItem"
+   }
+  },
+  {
+   "id": "49cdafac-3510-4505-af0f-3be5d4112d52",
+   "name": "Merge Results",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3,
+   "position": [
+    1960,
+    560
+   ],
+   "parameters": {
+    "mode": "append",
+    "numberInputs": 4,
+    "options": {}
+   }
+  },
+  {
+   "id": "ca7a771f-920f-428c-98f2-243d54204933",
+   "name": "Rank & Summarise",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2200,
+    560
+   ],
+   "parameters": {
+    "jsCode": "const meta = $('Validate Batch').first().json;\n// Merge Results appends READY (with AI rebuttal drafts), GAPS,\n// ACCEPT_DONT_FIGHT and UNKNOWN branches. Dedupe by dispute_id, rank by\n// verdict (GAPS first - proof to gather before the deadline - then READY,\n// UNKNOWN, ACCEPT_DONT_FIGHT), urgency inside a verdict, exposure desc.\nconst seen = {};\nconst disputes = [];\n$input.all().forEach(function(i) {\n  const t = i.json;\n  if (t && t.dispute_id && !seen[t.dispute_id]) { seen[t.dispute_id] = true; disputes.push(t); }\n});\nif (!disputes.length) throw new Error('Rank failed: no disputes reached the report');\nconst vOrder = {GAPS: 0, READY: 1, UNKNOWN: 2, ACCEPT_DONT_FIGHT: 3};\nconst uOrder = {URGENT: 0, SOON: 1, OK: 2, UNKNOWN: 3};\ndisputes.sort(function(a, b) {\n  const byVerdict = vOrder[a.verdict] - vOrder[b.verdict];\n  if (byVerdict !== 0) return byVerdict;\n  const byUrgency = uOrder[a.urgency] - uOrder[b.urgency];\n  if (byUrgency !== 0) return byUrgency;\n  const ae = a.exposure === null ? -1 : a.exposure;\n  const be = b.exposure === null ? -1 : b.exposure;\n  if (be !== ae) return be - ae;\n  return a.dispute_id.localeCompare(b.dispute_id);\n});\ndisputes.forEach(function(t, i) { t.rank = i + 1; });\nfunction r2(n) { return Math.round(n * 100) / 100; }\nfunction sum(list, key) { return r2(list.reduce(function(s, t) { return s + (t[key] || 0); }, 0)); }\nfunction ofVerdict(v) { return disputes.filter(function(t) { return t.verdict === v; }); }\nconst totals = {\n  disputed: sum(disputes, 'amount'),\n  fees: sum(disputes, 'fee'),\n  exposure: sum(disputes, 'exposure'),\n  ready_amount: sum(ofVerdict('READY'), 'amount'),\n  ready_exposure: sum(ofVerdict('READY'), 'exposure'),\n  gaps_exposure: sum(ofVerdict('GAPS'), 'exposure'),\n  accept_exposure: sum(ofVerdict('ACCEPT_DONT_FIGHT'), 'exposure'),\n  unknown_exposure: sum(ofVerdict('UNKNOWN'), 'exposure')\n};\nreturn [{json: {\n  batch_label: meta.batch_label,\n  source: meta.source,\n  disputes: disputes,\n  ranking: disputes.map(function(t) { return t.dispute_id; }),\n  counts: {\n    ready: ofVerdict('READY').length,\n    gaps: ofVerdict('GAPS').length,\n    accept_dont_fight: ofVerdict('ACCEPT_DONT_FIGHT').length,\n    unknown: ofVerdict('UNKNOWN').length\n  },\n  totals: totals,\n  urgent_list: disputes.filter(function(t) { return t.urgency === 'URGENT'; })\n    .map(function(t) { return t.dispute_id + ' ' + t.reason + ' (' + t.verdict + ', due in ' + t.due_in_days + 'd)'; }),\n  ready_list: ofVerdict('READY').map(function(t) { return t.dispute_id; }),\n  gaps_list: ofVerdict('GAPS').map(function(t) { return t.dispute_id + ' missing ' + t.missing_evidence.join(', '); }),\n  review_list: ofVerdict('UNKNOWN').map(function(t) { return t.dispute_id + ' ' + t.reason; }),\n  accept_list: ofVerdict('ACCEPT_DONT_FIGHT').map(function(t) { return t.dispute_id; })\n}}];\n"
+   }
+  },
+  {
+   "id": "f2c69daf-9a57-4c7b-93fe-bb0bcc0bb12b",
+   "name": "Build Evidence Report",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2440,
+    560
+   ],
+   "parameters": {
+    "jsCode": "const d = $json;\nfunction esc(v) {\n  return (v === null || v === undefined ? '-' : v.toString())\n    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n}\nfunction money(v) { return v === null || v === undefined ? '-' : '$' + v.toLocaleString('en-US'); }\nconst rows = d.disputes.map(function(t) {\n  const draft = t.rebuttal_draft ? '<br><em>' + esc(t.rebuttal_draft) + '</em>' : (t.note ? '<br><em>' + esc(t.note) + '</em>' : '');\n  return '<tr><td>' + t.rank + '</td><td>' + esc(t.dispute_id) + '</td><td>' + esc(t.reason) + '</td><td>' + money(t.amount) + '</td><td>' + money(t.fee) + '</td><td>' + money(t.exposure) + '</td><td>' + (t.due_in_days === null ? '-' : t.due_in_days + 'd') + ' ' + t.urgency + '</td><td>' + t.verdict + '</td><td>' + (t.completeness_pct === null ? '-' : t.completeness_pct + '%') + '</td><td>present: ' + esc(t.present_evidence.join(', ') || 'none') + '<br>missing: ' + esc(t.missing_evidence.join(', ') || 'none') + draft + '</td></tr>';\n}).join('');\nconst html = '<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Chargeback Evidence Packs - ' + esc(d.batch_label) + '</title></head><body>'\n  + '<h1>Chargeback Evidence Packs</h1>'\n  + '<p>' + esc(d.batch_label) + ' | READY: ' + d.counts.ready + ' | GAPS: ' + d.counts.gaps + ' | ACCEPT_DONT_FIGHT: ' + d.counts.accept_dont_fight + ' | UNKNOWN: ' + d.counts.unknown + '</p>'\n  + '<p><strong>Disputed ' + money(d.totals.disputed) + ' + fees ' + money(d.totals.fees) + ' = exposure ' + money(d.totals.exposure) + '. READY amount ' + money(d.totals.ready_amount) + '.</strong> Urgent (due in 2 days or less): ' + (d.urgent_list.length ? esc(d.urgent_list.join(', ')) : 'none') + '. Staff review: ' + (d.review_list.length ? esc(d.review_list.join(', ')) : 'none') + '.</p>'\n  + '<table border=\"1\" cellpadding=\"6\"><tr><th>Rank</th><th>Dispute</th><th>Reason</th><th>Amount</th><th>Fee</th><th>Exposure</th><th>Due</th><th>Verdict</th><th>Complete</th><th>Evidence checklist / draft</th></tr>' + rows + '</table>'\n  + '<p><small>Deterministic code decides: required-evidence set per reason, completeness %, READY / GAPS (missing list named, do not submit yet) / ACCEPT_DONT_FIGHT (dispute valid on the records - fighting wastes the fee) / UNKNOWN (deciding record missing, staff review, never guessed). Deadline urgency uses the due-in-days as shown by the processor (<=2 URGENT, <=7 SOON) - the deadline varies by payment method and network and is never assumed. Exposure = disputed amount + processor fee. AI only drafts the rebuttal for READY cases from the verified evidence list; it never decides, never invents evidence. Nothing is submitted automatically - a human submits, and the bank decides the outcome. The pack does not guarantee winning.</small></p>'\n  + '</body></html>';\nreturn [{json: Object.assign({}, d, {report_html: html})}];\n"
+   }
+  },
+  {
+   "id": "9e582935-3222-4fb5-acd1-e6bf8427cdc8",
+   "name": "Respond — Evidence Report",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    2680,
+    560
+   ],
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "application/json; charset=utf-8"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "55f31806-a832-4ba4-a4ec-efcf53d1d9d0",
+   "name": "Log Run Summary",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2920,
+    560
+   ],
+   "parameters": {
+    "jsCode": "const d = $json;\nreturn [{json: {\n  logged: true,\n  batch_label: d.batch_label,\n  source: d.source,\n  counts: d.counts,\n  totals: d.totals,\n  urgent_list: d.urgent_list,\n  review_list: d.review_list,\n  summary: 'Chargeback packs ' + d.batch_label + ': ' + d.counts.ready + ' READY, ' + d.counts.gaps + ' GAPS, ' + d.counts.accept_dont_fight + ' ACCEPT_DONT_FIGHT, ' + d.counts.unknown + ' UNKNOWN; exposure $' + d.totals.exposure + '.'\n}}];\n"
+   }
+  },
+  {
+   "id": "13f798ed-4539-44e8-a25d-9a281b9390dc",
+   "name": "Groq Chat Model",
+   "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+   "typeVersion": 1,
+   "position": [
+    1480,
+    60
+   ],
+   "parameters": {
+    "model": "openai/gpt-oss-120b",
+    "options": {
+     "temperature": 0.3,
+     "maxTokensToSample": 8000
+    }
+   },
+   "credentials": {
+    "groqApi": {
+     "id": "7JX1ltl0qs1xrSEY",
+     "name": "Groq account"
+    }
+   }
+  }
+ ],
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

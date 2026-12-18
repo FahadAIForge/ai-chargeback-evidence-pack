@@ -1,0 +1,27 @@
+The tracking said delivered. The bank still took the $184 back — because nobody sent the proof before the deadline.
+
+That is how most chargebacks are actually lost. Not because the shop had no evidence — because the evidence sat in three different systems while the processor's clock ran out. And the clock is not the same for everyone: Stripe's own docs say the evidence deadline is the date shown in the Dashboard, and it varies by payment method and network. There is no universal deadline to memorise. Mastercard's research puts the average cost at $82 of internal costs plus $46 of third-party fees per chargeback — $128 on average, before the lost goods. Those are averages, not a promise for any one shop, but the direction is clear: a missed deadline is expensive.
+
+So I built the AI Chargeback Evidence Pack Builder in n8n.
+
+When a dispute opens, it takes the reason, the disputed amount, the fee and due date exactly as the processor shows them, and the evidence flags actually on file — and deterministic code, never AI arithmetic, checks each dispute against the evidence set its reason needs:
+
+• READY — all required evidence present, pack ready to submit
+• GAPS — evidence missing, with the exact missing list named. Do not submit yet
+• ACCEPT, DON'T FIGHT — the dispute is valid on your own records, so fighting it just wastes the fee
+• UNKNOWN — a deciding record is missing, sent to staff review — never guessed
+
+In today's live test batch — $510 disputed, $75 in fees, $585 total exposure — it found:
+• A $184 "product not received" dispute at 100% — tracking delivered, address match, customer comms all on file. READY, due in 6 days
+• A $96 fraud dispute at only 50%, due in 2 days — URGENT, missing the delivery-address match and any prior undisputed orders
+• A $59 duplicate that was real, with no refund issued — ACCEPT, DON'T FIGHT. Fighting a valid dispute burns the $15 fee for nothing
+• A $29 subscription dispute at 100% — terms accepted, renewal notice sent, usage after renewal. READY
+• A $142 "credit not processed" dispute where the refund proof record was missing — UNKNOWN, staff review. It refused to guess
+
+$213 of the $510 was ready to fight with a complete pack. The rest needed proof gathered, a human decision, or an honest accept.
+
+The AI's only job is drafting the rebuttal letter for the READY cases, and only from the verified evidence list — it never invents a tracking number, a date, or a fact that is not in the input. Nothing is submitted automatically; a human reviews and submits, and the bank decides the outcome. This builds the pack — it does not guarantee winning, and anyone who promises that is selling you something.
+
+Live tests 5/5 on the real webhook — all-READY, urgent gaps only, a valid duplicate it told us not to fight, and the deadline boundary exact: due in 2 days is URGENT, due in 3 is not.
+
+If chargebacks land in your inbox and the proof is scattered across your store, your carrier and your email, DM me "CHARGEBACK" and I'll show you how this runs on your own disputes.
