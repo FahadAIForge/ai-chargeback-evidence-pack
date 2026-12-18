@@ -1,0 +1,31 @@
+{
+ "batch_label": "T4 valid duplicate accept",
+ "disputes": [
+  {
+   "dispute_id": "C",
+   "reason": "duplicate",
+   "amount": 59,
+   "fee": 15,
+   "due_in_days": 9,
+   "order_amount": 59,
+   "evidence": {
+    "duplicate_charge_confirmed": true,
+    "refund_issued": false,
+    "refund_proof": false
+   }
+  },
+  {
+   "dispute_id": "H",
+   "reason": "duplicate",
+   "amount": 75,
+   "fee": 15,
+   "due_in_days": 5,
+   "order_amount": 75,
+   "evidence": {
+    "duplicate_charge_confirmed": true,
+    "refund_issued": false,
+    "refund_proof": false
+   }
+  }
+ ]
+}

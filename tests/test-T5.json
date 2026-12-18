@@ -1,0 +1,43 @@
+{
+ "batch_label": "T5 UNKNOWN refund proof + deadline boundary",
+ "disputes": [
+  {
+   "dispute_id": "E",
+   "reason": "credit_not_processed",
+   "amount": 142,
+   "fee": 15,
+   "due_in_days": 2,
+   "order_amount": 142,
+   "evidence": {
+    "refund_proof": null,
+    "customer_comms": true
+   }
+  },
+  {
+   "dispute_id": "A",
+   "reason": "product_not_received",
+   "amount": 184,
+   "fee": 15,
+   "due_in_days": 2,
+   "order_amount": 184,
+   "evidence": {
+    "tracking_delivered": true,
+    "delivery_address_match": true,
+    "customer_comms": true
+   }
+  },
+  {
+   "dispute_id": "I",
+   "reason": "product_not_received",
+   "amount": 88,
+   "fee": 15,
+   "due_in_days": 3,
+   "order_amount": 88,
+   "evidence": {
+    "tracking_delivered": true,
+    "delivery_address_match": false,
+    "customer_comms": true
+   }
+  }
+ ]
+}

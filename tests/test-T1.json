@@ -1,0 +1,70 @@
+{
+ "batch_label": "T1 full preview batch",
+ "disputes": [
+  {
+   "dispute_id": "A",
+   "reason": "product_not_received",
+   "amount": 184,
+   "fee": 15,
+   "due_in_days": 6,
+   "order_amount": 184,
+   "evidence": {
+    "tracking_delivered": true,
+    "delivery_address_match": true,
+    "customer_comms": true
+   }
+  },
+  {
+   "dispute_id": "B",
+   "reason": "fraudulent",
+   "amount": 96,
+   "fee": 15,
+   "due_in_days": 2,
+   "order_amount": 96,
+   "evidence": {
+    "avs_match": true,
+    "cvv_match": true,
+    "delivery_address_match": false,
+    "prior_undisputed_orders": 0
+   }
+  },
+  {
+   "dispute_id": "C",
+   "reason": "duplicate",
+   "amount": 59,
+   "fee": 15,
+   "due_in_days": 9,
+   "order_amount": 59,
+   "evidence": {
+    "duplicate_charge_confirmed": true,
+    "refund_issued": false,
+    "refund_proof": false
+   }
+  },
+  {
+   "dispute_id": "D",
+   "reason": "subscription_canceled",
+   "amount": 29,
+   "fee": 15,
+   "due_in_days": 12,
+   "order_amount": 29,
+   "evidence": {
+    "terms_accepted": true,
+    "renewal_notice_sent": true,
+    "usage_after_renewal": true
+   }
+  },
+  {
+   "dispute_id": "E",
+   "reason": "credit_not_processed",
+   "amount": 142,
+   "fee": 15,
+   "due_in_days": 4,
+   "order_amount": 142,
+   "evidence": {
+    "refund_proof": null,
+    "customer_comms": true
+   }
+  }
+ ]
+}

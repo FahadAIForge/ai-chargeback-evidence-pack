@@ -1,0 +1,33 @@
+{
+ "batch_label": "T3 URGENT gaps only",
+ "disputes": [
+  {
+   "dispute_id": "B",
+   "reason": "fraudulent",
+   "amount": 96,
+   "fee": 15,
+   "due_in_days": 2,
+   "order_amount": 96,
+   "evidence": {
+    "avs_match": true,
+    "cvv_match": true,
+    "delivery_address_match": false,
+    "prior_undisputed_orders": 0
+   }
+  },
+  {
+   "dispute_id": "G",
+   "reason": "fraudulent",
+   "amount": 210,
+   "fee": 20,
+   "due_in_days": 1,
+   "order_amount": 210,
+   "evidence": {
+    "avs_match": true,
+    "cvv_match": false,
+    "delivery_address_match": false,
+    "prior_undisputed_orders": 3
+   }
+  }
+ ]
+}
